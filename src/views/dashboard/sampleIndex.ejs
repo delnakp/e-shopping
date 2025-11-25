@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spica Dashboard</title>
+    <!-- Load Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Define custom transition and height for sidebar/dropdowns (React equivalents) */
+        .sidebar-transition {
+            transition: transform 300ms ease-in-out;
+        }
+        .submenu-container {
+            transition: max-height 300ms ease-in-out, opacity 300ms ease-in-out;
+            overflow: hidden;
+        }
+        .max-h-0 {
+            max-height: 0;
+            opacity: 0;
+        }
+        .max-h-96 {
+            max-height: 24rem; /* Sufficient height to show content */
+            opacity: 1;
+        }
+        /* Enforce Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+    </style>
+    
+    <script>
+        // --- Tailwind Configuration (to load custom colors before execution) ---
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'spica-purple': '#7356bf',
+                        'spica-teal': '#1ABC9C',
+                        'spica-dark-sidebar': '#2A344D',
+                        'spica-link-hover': '#3D4763',
+                    },
+                },
+            },
+        };
+
+        // --- Mock Data and Icons (using Lucide icons as inline SVG functions) ---
+        // Note: In a true EJS application, this data might come from a server-side route
+        const sidebarNav = [
+            { title: 'Dashboard', icon: 'LayoutDashboard', href: '#dashboard', current: true },
+            { title: 'Components', icon: 'Grid3x3', children: ['UI Elements', 'Form elements'] },
+            { title: 'Charts', icon: 'BarChart', href: '#charts' },
+            { title: 'Tables', icon: 'Table', href: '#tables' },
+            { title: 'Icons', icon: 'Zap', href: '#icons' },
+            { title: 'Pages', icon: 'BookOpen', children: ['User Pages'] },
+            { title: 'Apps', icon: 'LayoutDashboard', href: '#apps' },
+            { title: 'Documentation', icon: 'BookOpen', href: '#docs' },
+        ];
+
+        // Simple function to generate an inline SVG based on the icon name (Lucide placeholders)
+        function getIconSVG(name, active) {
+            let path = '';
+            let colorClass = active ? 'text-spica-teal' : 'text-spica-purple';
+            
+            switch (name) {
+                case 'LayoutDashboard': path = 'M3 3v18h18V3H3zm12 10H8V8h7v5z'; break;
+                case 'Grid3x3': path = 'M3 3h18v18H3V3zm7 7H7V7h3v3zm4 0h-3V7h3v3zm4 0h-3V7h3v3zm-4 4h-3v-3h3v3zm4 0h-3v-3h3v3zm-4 4h-3v-3h3v3zm4 0h-3v-3h3v3zm-7 0H7v-3h3v3zM7 14h3v-3H7v3zm10-3h-3v3h3v-3z'; break;
+                case 'BarChart': path = 'M12 20V10M18 20V4M6 20v-4'; break;
+                case 'Table': path = 'M2 3h20v2H2zM2 7h20v2H2zM2 11h20v2H2zM2 15h20v2H2zM2 19h20v2H2z'; break;
+                case 'Zap': path = 'M10 16L12 10L14 16L16 10L18 16L20 10V4H4v6l2-6l2 6l2-6l2 6z'; break;
+                case 'BookOpen': path = 'M2 6h20M2 18h20M7 3v18M17 3v18M12 2l10 10l-10 10L2 12z'; break;
+                default: path = 'M12 2l10 10l-10 10L2 12z'; 
+            }
+
+            return `
+                <svg class="w-5 h-5 mr-3 ${colorClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="${path}"/>
+                </svg>
+            `;
+        }
+    </script>
+</head>
+<body class="bg-gray-50">
+
+    <div id="app" class="flex min-h-screen font-sans antialiased">
+        
+        <!-- Sidebar (Mobile/Desktop) -->
+        <aside id="sidebar" class="fixed z-40 inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 sidebar-transition w-64 bg-spica-dark-sidebar shadow-xl flex flex-col">
+            
+            <!-- Logo and Close Button for Mobile -->
+            <div class="p-4 flex items-center justify-between h-16 border-b border-gray-700">
+                <div class="text-xl font-bold flex items-center text-white">
+                     <svg class="w-6 h-6 mr-2 text-spica-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14H12L11 22L21 10H12L13 2Z"/></svg>
+                     Spica
+                </div>
+                <button id="mobile-sidebar-close" class="text-gray-300 hover:text-white md:hidden p-2 rounded focus:outline-none focus:ring-2 focus:ring-spica-teal">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6L18 18"/></svg>
+                </button>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <ul id="sidebar-menu" class="space-y-2">
+                    <!-- Sidebar Items will be injected here by JavaScript -->
+                </ul>
+            </nav>
+
+            <!-- Upgrade Button -->
+            <div class="p-4 border-t border-gray-700">
+                <a href="#" class="flex items-center justify-center p-3 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors duration-150 focus:outline-none focus:ring-4 focus:ring-red-300">
+                    Upgrade to pro
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content Container -->
+        <main class="flex-1 flex flex-col overflow-x-hidden">
+            
+            <!-- 5. Top Bar / Header Section -->
+            <header class="relative h-48 md:h-56 bg-gray-800 shadow-md">
+                <!-- Background Image/Pattern Area (Mocked with gradient/texture) -->
+                <div class="absolute inset-0 bg-cover bg-center opacity-80" style="background-image: url('https://placehold.co/1200x250/253051/ffffff/png?text=Pine+Forest+Texture'); background-attachment: fixed;"></div>
+                
+                <!-- Top Alert/Promo Bar -->
+                <div class="relative z-10 bg-black bg-opacity-70 text-center py-2 text-white text-xs">
+                    Free 24/7 customer support, updates, and more with this template! <a href="#" class="text-spica-teal hover:text-white font-medium focus:outline-none focus:ring-1 focus:ring-spica-teal">Get Pro</a>
+                </div>
+
+                <!-- Navbar - Fixed Header -->
+                <div class="relative z-20 flex justify-between items-center px-4 md:px-6 h-16 bg-white shadow-md">
+                    <!-- Mobile Toggle & Logo -->
+                    <div class="flex items-center">
+                        <button id="mobile-sidebar-open" class="p-2 mr-4 text-gray-500 hover:text-spica-purple md:hidden rounded focus:outline-none focus:ring-2 focus:ring-spica-purple">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M3 6H21M3 18H21"/></svg>
+                        </button>
+                        <span class="text-lg font-semibold text-gray-700 hidden md:block">
+                            Welcome back, <span class="text-spica-purple">Brandon Haynes</span>
+                        </span>
+                    </div>
+                    
+                    <!-- Right Section: Date, Icons, User -->
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-gray-500 hidden sm:block">Mar 12, 2019 - Apr 10, 2019</span>
+                        <button class="text-gray-500 hover:text-spica-purple p-2 rounded-full transition focus:outline-none focus:ring-2 focus:ring-spica-purple">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+                        </button>
+                        <button class="text-gray-500 hover:text-spica-purple p-2 rounded-full transition focus:outline-none focus:ring-2 focus:ring-spica-purple">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18A2 2 0 0110 6.1v1.8a2 2 0 001.06 1.83l.88.58a2 2 0 002.12 0l.88-.58A2 2 0 0014 7.9V6.1a2 2 0 011.06-1.92V4a2 2 0 00-2-2zM12 22v-2"/></svg>
+                        </button>
+                        <div class="w-8 h-8 rounded-full bg-gray-200 overflow-hidden hidden sm:block">
+                            <img src="https://placehold.co/32x32/7356bf/ffffff?text=BR" alt="User Avatar" />
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Search and Quick Actions (Overlay) -->
+                <div class="absolute left-1/2 -bottom-0 transform -translate-x-1/2 w-[90%] md:w-[70%] lg:w-[60%] z-30">
+                    <div class="p-4 bg-white rounded-xl shadow-2xl flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+                        <!-- Search Input -->
+                        <div class="flex items-center w-full sm:w-1/2">
+                            <svg class="w-5 h-5 text-gray-400 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                            <input type="text" placeholder="Search Here..." class="flex-1 border-none focus:outline-none focus:ring-0 text-gray-700 p-0" />
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="flex items-center space-x-3 w-full sm:w-auto sm:ml-auto justify-end">
+                            <div class="flex items-center space-x-2 border-r pr-3">
+                                <div class="w-8 h-8 rounded-full bg-spica-purple overflow-hidden">
+                                    <img src="https://placehold.co/32x32/1ABC9C/ffffff?text=E" alt="Secondary User" />
+                                </div>
+                                <span class="text-sm font-medium hidden sm:block">Eleanor Richardson</span>
+                                <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                            </div>
+                            <button class="p-2 text-gray-500 hover:text-spica-purple rounded-full transition focus:outline-none focus:ring-2 focus:ring-spica-purple">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14H12L11 22L21 10H12L13 2Z"/></svg>
+                            </button>
+                            <button class="p-2 text-gray-500 hover:text-spica-purple rounded-full transition focus:outline-none focus:ring-2 focus:ring-spica-purple">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <div class="p-4 md:p-8 pt-16 md:pt-16 lg:pt-16"> 
+                <div id="dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    
+                    <!-- CARD 1: Website Audience Metrics -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg transition-shadow duration-300 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-spica-purple">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Website Audience Metrics</h3>
+                        <p class="text-spica-teal text-sm font-medium mb-4">25% more traffic than previous week</p>
+                        
+                        <div class="flex justify-between items-center border-b pb-4">
+                            <div>
+                                <p class="text-xs text-gray-500">Users</p>
+                                <p class="text-2xl font-bold text-gray-900">93,956</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Bounce Rate</p>
+                                <p class="text-2xl font-bold text-gray-900">58,605</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Page Views</p>
+                                <p class="text-2xl font-bold text-gray-900">78,254</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Audience Chart Mock -->
+                        <div class="w-full h-64 mt-4">
+                            <div class="relative w-full h-full">
+                                <!-- Grid Lines -->
+                                <div class="absolute inset-0 grid grid-rows-4 border-l border-b border-gray-200">
+                                    <span class="text-xs text-gray-400 absolute left-0 -top-2">400</span>
+                                    <span class="text-xs text-gray-400 absolute left-0 top-[25%] translate-y-[-50%]">300</span>
+                                    <span class="text-xs text-gray-400 absolute left-0 top-[50%] translate-y-[-50%]">200</span>
+                                    <span class="text-xs text-gray-400 absolute left-0 top-[75%] translate-y-[-50%]">100</span>
+                                </div>
+                                
+                                <!-- Mock Bars -->
+                                <div class="absolute inset-0 flex items-end justify-around space-x-1 pl-4">
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 175px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 280px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 100px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 160px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 190px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 304px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 125px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 200px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 200px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 320px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 150px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 240px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 160px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 256px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                    <div class="flex-1 flex justify-center h-full"><div style="height: 140px" class="w-1/3 bg-blue-400 opacity-70 rounded-t-sm transition-all duration-300"></div><div style="height: 224px" class="w-1/3 bg-spica-purple rounded-t-sm transition-all duration-300"></div></div>
+                                </div>
+                                
+                                <!-- Mock Red Line (SVG) -->
+                                <svg class="absolute inset-0 w-full h-full pl-4" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                    <path 
+                                        d="M 0 60 C 15 40, 30 70, 45 50 S 75 80, 100 70" 
+                                        fill="none" 
+                                        stroke="red" 
+                                        stroke-width="3" 
+                                        stroke-linecap="round" 
+                                        class="transition-all duration-500"
+                                    />
+                                </svg>
+
+                                <!-- X-axis labels (Day/Week/Month) -->
+                                <div class="absolute bottom-0 left-0 right-0 h-4 flex justify-center text-xs text-gray-500 space-x-2 translate-y-6">
+                                    <span class="px-2 py-0.5 border border-gray-300 rounded-lg bg-white">Day</span>
+                                    <span class="px-2 py-0.5 text-spica-purple font-semibold bg-gray-100 rounded-lg border border-spica-purple">Week</span>
+                                    <span class="px-2 py-0.5 border border-gray-300 rounded-lg bg-white">Month</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Regional Load -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg transition-shadow duration-300 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-spica-purple">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Regional Load</h3>
+                        <p class="text-xs text-gray-500 mb-8">Last update: 2 Hours ago</p>
+                        
+                        <!-- Regional Load Chart Mock -->
+                        <div class="space-y-6">
+                            <div class="flex items-center">
+                                <span class="w-8 text-sm text-gray-500">12</span>
+                                <div class="flex-1 h-2 bg-spica-purple rounded-full ml-4" style="width: 80%;"></div>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-8 text-sm text-gray-500">8</span>
+                                <div class="flex-1 h-2 bg-yellow-500 rounded-full ml-4" style="width: 60%;"></div>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-8 text-sm text-gray-500">4</span>
+                                <div class="flex-1 h-2 bg-blue-400 rounded-full ml-4" style="width: 70%;"></div>
+                            </div>
+                            <div class="flex items-center">
+                                <span class="w-8 text-sm text-gray-500">0</span>
+                                <div class="flex-1 h-2 bg-spica-teal rounded-full ml-4" style="width: 90%;"></div>
+                            </div>
+                            
+                            <div class="flex justify-center space-x-4 pt-4">
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <div class="w-3 h-3 bg-spica-purple rounded-full mr-2"></div>
+                                    Income
+                                </div>
+                                <div class="flex items-center text-sm text-gray-600">
+                                    <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                                    Expenses
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: Today Activity -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg transition-shadow duration-300 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-spica-purple">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2 flex items-center">
+                            Today Activity 
+                            <span class="ml-2 w-4 h-4 text-xs bg-spica-teal text-white rounded-full flex items-center justify-center font-bold">i</span>
+                        </h3>
+                        <div class="flex justify-around items-center mb-4 border-b pb-4">
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500">Time On Site</p>
+                                <p class="text-xl font-bold text-spica-purple">77.15 %</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500">Page Views</p>
+                                <p class="text-xl font-bold text-spica-purple">14.15 %</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Today Activity Chart Mock -->
+                        <div class="w-full h-40">
+                            <div class="flex justify-center h-full items-end">
+                                <!-- Mock Vertical Bar Chart -->
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 70%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 40%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 90%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 60%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 50%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 20%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 80%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 70%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 65%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 35%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 75%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 55%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 85%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 65%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 60%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 40%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 95%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 75%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 45%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 25%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 70%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 40%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 90%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 60%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 50%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 20%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 80%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 70%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 65%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 35%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 75%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 55%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 85%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 65%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 60%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 40%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 95%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 75%;"></div></div>
+                                <div class="flex-1 mx-[1px] relative h-full"><div class="absolute bottom-0 w-full bg-spica-purple opacity-40 transition-all duration-300 rounded-t-sm" style="height: 45%;"></div><div class="absolute bottom-0 w-full bg-spica-purple transition-all duration-300 rounded-t-sm" style="height: 25%;"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                
+                <!-- Placeholder Section for additional content (to make the page scroll) -->
+                <div class="bg-gray-100 p-8 rounded-xl shadow-inner mt-8">
+                    <h3 class="text-xl font-bold text-gray-700 mb-4">Placeholder for Next Sections (Tables, Charts, etc.)</h3>
+                    <p class="text-gray-500">This content ensures the page scrolls, demonstrating the smooth scroll behavior set in the CSS. All components use responsive utility classes (e.g., `grid-cols-1 lg:grid-cols-3`) for mobile-first rendering.</p>
+                    <div class="h-64 mt-4 bg-white rounded-lg p-4 shadow">
+                        <p class="text-spica-purple font-semibold">Scroll down to see the effect.</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- Vanilla JavaScript for Interactivity (Replacing React Hooks/State) ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('sidebar');
+            const menuContainer = document.getElementById('sidebar-menu');
+            const openButton = document.getElementById('mobile-sidebar-open');
+            const closeButton = document.getElementById('mobile-sidebar-close');
+
+            let isSidebarOpen = false;
+
+            // --- 1. Sidebar Toggle Logic ---
+            const toggleSidebar = () => {
+                isSidebarOpen = !isSidebarOpen;
+                if (isSidebarOpen) {
+                    sidebar.classList.remove('-translate-x-full');
+                    sidebar.classList.add('translate-x-0');
+                } else {
+                    sidebar.classList.remove('translate-x-0');
+                    sidebar.classList.add('-translate-x-full');
+                }
+            };
+
+            openButton.addEventListener('click', toggleSidebar);
+            closeButton.addEventListener('click', toggleSidebar);
+
+            // Close sidebar on resize for desktop/tablet (mimicking React useEffect logic)
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 768 && isSidebarOpen) { // md breakpoint
+                    isSidebarOpen = false;
+                    sidebar.classList.remove('translate-x-0');
+                    sidebar.classList.add('-translate-x-full');
+                }
+            });
+
+            // --- 2. Menu Rendering and Accordion Logic ---
+            const renderMenu = () => {
+                menuContainer.innerHTML = ''; // Clear existing content
+
+                sidebarNav.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    li.classList.add('list-none');
+
+                    const activeClasses = item.current ? 'bg-spica-link-hover font-semibold text-white' : 'text-gray-300';
+                    const iconSVG = getIconSVG(item.icon, item.current);
+
+                    if (item.children) {
+                        // Parent Link with Submenu
+                        const button = document.createElement('button');
+                        button.className = `flex items-center p-3 text-sm rounded-lg transition-colors duration-150 hover:bg-spica-link-hover group w-full ${activeClasses}`;
+                        button.innerHTML = `
+                            ${iconSVG}
+                            <span class="flex-1 text-left whitespace-nowrap">${item.title}</span>
+                            <svg class="w-4 h-4 transition-transform duration-200" data-dropdown-icon="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        `;
+                        
+                        const submenu = document.createElement('ul');
+                        submenu.id = `submenu-${item.title.replace(/\s/g, '-')}`;
+                        submenu.className = 'pl-8 pt-1 space-y-1 submenu-container max-h-0';
+                        
+                        item.children.forEach(child => {
+                            const childLi = document.createElement('li');
+                            childLi.classList.add('list-none');
+                            childLi.innerHTML = `
+                                <a href="#" class="block p-2 text-xs text-gray-400 rounded-lg hover:text-white transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-spica-teal">
+                                    ${child}
+                                </a>
+                            `;
+                            submenu.appendChild(childLi);
+                        });
+
+                        // Accordion click handler
+                        button.addEventListener('click', () => {
+                            const isCurrentlyOpen = submenu.classList.contains('max-h-96');
+                            const icon = button.querySelector('[data-dropdown-icon="true"]');
+
+                            if (isCurrentlyOpen) {
+                                submenu.classList.remove('max-h-96');
+                                submenu.classList.add('max-h-0');
+                                icon.classList.remove('rotate-90');
+                            } else {
+                                submenu.classList.remove('max-h-0');
+                                submenu.classList.add('max-h-96');
+                                icon.classList.add('rotate-90');
+                            }
+                        });
+
+                        li.appendChild(button);
+                        li.appendChild(submenu);
+
+                    } else {
+                        // Regular Link
+                        li.innerHTML = `
+                            <a href="${item.href}" class="flex items-center p-3 text-sm rounded-lg transition-colors duration-150 hover:bg-spica-link-hover group w-full ${activeClasses}">
+                                ${iconSVG}
+                                <span>${item.title}</span>
+                            </a>
+                        `;
+                    }
+
+                    menuContainer.appendChild(li);
+                });
+            };
+
+            renderMenu();
+        });
+    </script>
+</body>
+</html>
