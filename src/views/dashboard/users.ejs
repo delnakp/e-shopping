@@ -14,27 +14,74 @@
             <table class="table table-striped user-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                   <th>Image</th>
                   <th>Name</th>
                   <th>Email</th>
                   <th>Mobile</th>
                   <th>Address</th>
-                  <th>Created Date</th>
+                  <th>Gender</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Termination Date</th>
+                  <th>Created At</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-              
-                  <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
+                     <% if(users.length === 0){ %>
+                    <tr>
+                    <td colspan="11" class="text-center text-muted py-4">
                       <i class="mdi mdi-account-off-outline me-2" style="font-size: 24px;"></i>
                       <br>
                       No users found. Click "Add User" to create your first user.
                     </td>
-                  </tr>
+                    </tr>
+                     <% } else { %>
+                      <% users.forEach(user => { %>
+                        <tr>
+                          <td>
+                            <!-- <img src="/uploads/<%= user.image %>" alt="Profile" width="50" class="rounded-circle"> -->
+                          </td>
+                          <td><%= user.name %></td>
+                          <td><%= user.email %></td>
+                          <td><%= user.mobile %></td>
+                          <td><%= user.address %></td>
+                          <td><%= user.gender %></td>
+                          <td><%= user.role %></td>
+                          <td><%= user.status %></td>
+                          <td><%= user.terminationDate ? user.terminationDate.toDateString() : '-' %></td>
+                          <td><%= user.createdAt.toDateString() %></td>
+                          <td>
+                            <button 
+                            class="btn btn-sm btn-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#editUserModal"
+                            onclick="editUser('<%= user._id %>', '<%= user.name %>', '<%= user.email %>', '<%= user.mobile %>', '<%= user.address %>', '<%= user.gender %>', '<%= user.role %>', '<%= user.status %>', '<%= user.terminationDate %>')"
+                          >
+                            Edit
+                          </button>
+                            <a href="/users/delete/<%= user._id %>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this user?')">Delete</a>
+                          </td>
+                        </tr>
+                      <% }) %>
+                    <% } %>
+                 
           
               </tbody>
             </table>
+                      <!-- Pagination -->
+              <% if(totalPages > 1) { %>
+                <nav aria-label="Page navigation">
+                  <ul class="pagination justify-content-center">
+                    <% for(let i=1; i<=totalPages; i++) { %>
+                      <li class="page-item <%= i === currentPage ? 'active' : '' %>">
+                        <a class="page-link" href="/users?page=<%= i %>"><%= i %></a>
+                      </li>
+                    <% } %>
+                  </ul>
+                </nav>
+              <% } %>
+
           </div>
         </div>
       </div>
@@ -52,7 +99,7 @@
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form action="/users" method="POST">
+      <form action="register" method="POST" >
         <div class="modal-body">
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -74,6 +121,55 @@
               <input type="text" class="form-control" id="address" name="address" placeholder="Enter full address">
             </div>
           </div>
+          <div class="row">
+          <!-- Gender -->
+          <div class="col-md-6 mb-3">
+            <label for="gender" class="form-label">Gender <span class="text-danger">*</span></label>
+            <select class="form-select" id="gender" name="gender" required>
+              <option value="" selected disabled>Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <!-- Role -->
+          <div class="col-md-6 mb-3">
+            <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
+            <select class="form-select" id="role" name="role" required>
+              <option value="user" selected>User</option>
+              <option value="employee">Employee</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Termination Date -->
+          <div class="col-md-6 mb-3">
+            <label for="terminationDate" class="form-label">Termination Date</label>
+            <input type="date" class="form-control" id="terminationDate" name="terminationDate" placeholder="Select termination date">
+          </div>
+
+          <!-- Status -->
+          <div class="col-md-6 mb-3">
+            <label for="status" class="form-label">Status</label>
+            <select class="form-select" id="status" name="status">
+              <option value="EMPLOYEE" selected>Employee</option>
+              <option value="RESIGNED">Resigned</option>
+              <option value="TERMINATED">Terminated</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Image Upload -->
+          <div class="col-md-6 mb-3">
+            <label for="image" class="form-label">Profile Image</label>
+        <!-- <input type="file" class="form-control" id="image" name="image" accept="image/*"> -->
+          </div>
+        </div>
+
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -96,7 +192,7 @@
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <form id="editUserForm" method="POST">
+      <form id="editUserForm" method="POST" action="/auth/register">
         <div class="modal-body">
           <div class="row">
             <div class="col-md-6 mb-3">
@@ -131,50 +227,25 @@
 </div>
 
 <script>
-// Function to populate edit form
-function editUser(id, name, email, mobile, address) {
+function editUser(id, name, email, mobile, address, gender, role, status, terminationDate) {
   document.getElementById('editName').value = name;
   document.getElementById('editEmail').value = email;
   document.getElementById('editMobile').value = mobile;
   document.getElementById('editAddress').value = address;
-  
-  // Update form action (you'll need to implement the edit endpoint)
+
+  // Dropdowns
+  document.getElementById('editGender').value = gender;
+  document.getElementById('editRole').value = role;
+  document.getElementById('editStatus').value = status;
+
+  // Date
+  if (terminationDate && terminationDate !== "null") {
+    document.getElementById('editTerminationDate').value = terminationDate.split("T")[0];
+  } else {
+    document.getElementById('editTerminationDate').value = "";
+  }
+
+  // Set form action
   document.getElementById('editUserForm').action = `/users/update/${id}`;
 }
-
-// Form validation
-document.addEventListener('DOMContentLoaded', function() {
-  const forms = document.querySelectorAll('form');
-  forms.forEach(form => {
-    form.addEventListener('submit', function(e) {
-      const requiredFields = form.querySelectorAll('[required]');
-      let valid = true;
-      
-      requiredFields.forEach(field => {
-        if (!field.value.trim()) {
-          valid = false;
-          field.classList.add('is-invalid');
-        } else {
-          field.classList.remove('is-invalid');
-        }
-      });
-      
-      if (!valid) {
-        e.preventDefault();
-        alert('Please fill in all required fields.');
-      }
-    });
-  });
-});
-
-// Auto-close modals after form submission
-document.addEventListener('DOMContentLoaded', function() {
-  const modals = document.querySelectorAll('.modal');
-  modals.forEach(modal => {
-    modal.addEventListener('hidden.bs.modal', function() {
-      const forms = modal.querySelectorAll('form');
-      forms.forEach(form => form.reset());
-    });
-  });
-});
 </script>

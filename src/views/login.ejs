@@ -32,18 +32,18 @@
             <p class="text-secondary mb-4">Sign in to continue.</p>
 
             <!-- Form -->
-            <form>
-                <!-- Username Input -->
+            <form action="login" method="POSt">
+                <!-- email Input -->
                 <div class="mb-3">
-                    <label for="username" class="form-label visually-hidden">Username</label>
-                    <input type="text" class="form-control" id="username" placeholder="Username" required>
+                    <label for="email" class="form-label visually-hidden">Email</label>
+                    <input type="text" class="form-control" id="email" name="email" placeholder="Email" required>
                 </div>
 
                 <!-- Password Input (Corrected Structure) -->
                 <div class="mb-4">
                     <label for="password" class="form-label visually-hidden">Password</label>
                     <div class="input-group">
-                        <input type="password" class="form-control" id="password" placeholder="Password" required aria-describedby="togglePassword">
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Password" required aria-describedby="togglePassword">
                         <button class="btn btn-outline-secondary btn-toggle-password" type="button" id="togglePassword" aria-label="Toggle password visibility">
                             <!-- Eye Icon (Initial State: Visible) -->
                             <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
